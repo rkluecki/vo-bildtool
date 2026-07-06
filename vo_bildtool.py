@@ -76,21 +76,46 @@ def suite_resource_path(filename):
 def show_splash(root):
     splash = tk.Toplevel(root)
     splash.overrideredirect(True)
-    splash.configure(bg="#F8F5EF")
+    splash.configure(bg="#3A4842")
 
     image_path = suite_resource_path("startbild.png")
 
-    # Größe wie bei der BriefDB-Anwendung
     splash_width = 700
     splash_height = 700
+    frame_padding = 10
 
     image = Image.open(image_path)
-    image = image.resize((splash_width, splash_height), Image.LANCZOS)
+    image = image.resize(
+        (splash_width - 2 * frame_padding, splash_height - 2 * frame_padding),
+        Image.LANCZOS,
+    )
     splash_image = ImageTk.PhotoImage(image)
 
-    lbl_image = tk.Label(splash, image=splash_image, borderwidth=0, bg="#F8F5EF")
+    outer_frame = tk.Frame(
+        splash,
+        bg="#3A4842",
+        padx=frame_padding,
+        pady=frame_padding,
+    )
+    outer_frame.pack(fill="both", expand=True)
+
+    inner_frame = tk.Frame(
+        outer_frame,
+        bg="#F8F5EF",
+        highlightbackground="#8C9C94",
+        highlightthickness=1,
+        bd=0,
+    )
+    inner_frame.pack(fill="both", expand=True)
+
+    lbl_image = tk.Label(
+        inner_frame,
+        image=splash_image,
+        borderwidth=0,
+        bg="#F8F5EF",
+    )
     lbl_image.image = splash_image
-    lbl_image.pack()
+    lbl_image.pack(fill="both", expand=True)
 
     screen_width = splash.winfo_screenwidth()
     screen_height = splash.winfo_screenheight()
