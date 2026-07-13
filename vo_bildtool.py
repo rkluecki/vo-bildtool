@@ -9,7 +9,7 @@ from pathlib import Path
 
 APP_NAME = "Pagina"
 APP_TITLE = "Pagina – Historisches Bildwerkzeug"
-APP_VERSION = "0.3.0"
+APP_VERSION = "1.0.0"
 APP_SUITE = "Historische Software-Suite"
 APP_AUTHOR = "Ronald Klückmann"
 APP_COPYRIGHT = "© 2026 Ronald Klückmann. Alle Rechte vorbehalten."
