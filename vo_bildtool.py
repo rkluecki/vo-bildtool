@@ -16,6 +16,32 @@ APP_COPYRIGHT = "© 2026 Ronald Klückmann. Alle Rechte vorbehalten."
 APP_TITLE_WITH_VERSION = f"{APP_TITLE} · Version {APP_VERSION}"
 APP_COPYRIGHT_SHORT = f"Version {APP_VERSION} · © 2026 Ronald Klückmann"
 
+# ------------------------------------------------------------
+# Pagina-Design – angelehnt an Epistula und die historische Suite
+# ------------------------------------------------------------
+
+COLOR_WINDOW = "#F4F1EA"
+COLOR_TOOLBAR = "#EEE8DD"
+COLOR_PANEL = "#F8F5EF"
+
+COLOR_MINT = "#DCEAE4"
+COLOR_MINT_HOVER = "#CFE1D9"
+COLOR_MINT_DARK = "#8C9C94"
+
+COLOR_BEIGE = "#E9DFCF"
+COLOR_BEIGE_HOVER = "#DDD0BC"
+
+COLOR_TEXT = "#2F3834"
+COLOR_TEXT_MUTED = "#6B746F"
+
+COLOR_CANVAS = "#555A57"
+COLOR_BORDER = "#A8B2AD"
+
+FONT_NORMAL = ("Segoe UI", 9)
+FONT_BUTTON = ("Segoe UI", 9)
+FONT_BUTTON_BOLD = ("Segoe UI", 9, "bold")
+FONT_SMALL = ("Segoe UI", 8)
+
 #
 # erste Python Programm
 #
@@ -159,6 +185,21 @@ class VOBildTool:
         self.root.geometry("1400x900")
         self.root.state("zoomed")
 
+        self.root.configure(bg=COLOR_WINDOW)
+
+        self.style = ttk.Style()
+        self.style.theme_use("clam")
+
+        self.style.configure(
+            "Pagina.Horizontal.TProgressbar",
+            troughcolor=COLOR_PANEL,
+            background="#6FAF7A",
+            bordercolor=COLOR_BORDER,
+            lightcolor="#6FAF7A",
+            darkcolor="#6FAF7A",
+            thickness=12,
+        )
+
         self.image_files = []
         self.current_index = 0
         self.current_folder = None
@@ -202,79 +243,218 @@ class VOBildTool:
         self.root.bind("u", self.rotate_180)
         self.root.bind("0", self.reset_rotation)
 
+    def style_button(self, button, primary=False):
+        if primary:
+            background = COLOR_MINT
+            active_background = COLOR_MINT_HOVER
+            font = FONT_BUTTON_BOLD
+        else:
+            background = COLOR_BEIGE
+            active_background = COLOR_BEIGE_HOVER
+            font = FONT_BUTTON
+
+        button.configure(
+            bg=background,
+            fg=COLOR_TEXT,
+            activebackground=active_background,
+            activeforeground=COLOR_TEXT,
+            font=font,
+            relief=tk.GROOVE,
+            bd=1,
+            padx=8,
+            pady=5,
+            highlightthickness=0,
+        )
+
+        button.pack_configure(ipady=2)
+
+    def create_styled_button(
+        self,
+        parent,
+        text,
+        command,
+        width,
+        primary=False,
+    ):
+        border_frame = tk.Frame(
+            parent,
+            bg=COLOR_BORDER,
+            bd=0,
+            padx=1,
+            pady=1,
+        )
+
+        if primary:
+            background = COLOR_MINT
+            active_background = COLOR_MINT_HOVER
+            font = FONT_BUTTON_BOLD
+        else:
+            background = COLOR_BEIGE
+            active_background = COLOR_BEIGE_HOVER
+            font = FONT_BUTTON
+
+        button = tk.Button(
+            border_frame,
+            text=text,
+            command=command,
+            width=width,
+            bg=background,
+            fg=COLOR_TEXT,
+            activebackground=active_background,
+            activeforeground=COLOR_TEXT,
+            font=font,
+            relief=tk.FLAT,
+            bd=0,
+            padx=8,
+            pady=6,
+            highlightthickness=0,
+        )
+
+        button.pack(fill=tk.BOTH, expand=True)
+
+        return border_frame, button
+
     def build_ui(self):
-        top_frame = tk.Frame(self.root)
-        top_frame.pack(side=tk.TOP, fill=tk.X, padx=10, pady=10)
+        top_frame = tk.Frame(self.root, bg=COLOR_TOOLBAR)
+        top_frame.pack(side=tk.TOP, fill=tk.X, padx=10, pady=(12, 14))
 
-        self.btn_open_folder = tk.Button(
-            top_frame, text="Ordner öffnen", command=self.open_folder, width=20
+        open_folder_frame, self.btn_open_folder = self.create_styled_button(
+            top_frame,
+            text="Ordner öffnen",
+            command=self.open_folder,
+            width=20,
+            primary=True,
         )
-        self.btn_open_folder.pack(side=tk.LEFT)
 
-        self.btn_next = tk.Button(
-            top_frame, text="Nächstes →", command=self.next_image, width=15
+        open_folder_frame.pack(side=tk.LEFT)
+
+        next_frame, self.btn_next = self.create_styled_button(
+            top_frame,
+            text="Nächstes →",
+            command=self.next_image,
+            width=15,
         )
-        self.btn_next.pack(side=tk.LEFT, padx=5)
+        next_frame.pack(side=tk.LEFT, padx=5)
 
-        self.btn_jump_back = tk.Button(
-            top_frame, text="<< 10", command=self.jump_back_10, width=8
+        jump_back_frame, self.btn_jump_back = self.create_styled_button(
+            top_frame,
+            text="<< 10",
+            command=self.jump_back_10,
+            width=8,
         )
-        self.btn_jump_back.pack(side=tk.LEFT, padx=5)
+        jump_back_frame.pack(side=tk.LEFT, padx=5)
 
-        self.btn_jump_forward = tk.Button(
-            top_frame, text="10 >>", command=self.jump_forward_10, width=8
+        jump_forward_frame, self.btn_jump_forward = self.create_styled_button(
+            top_frame,
+            text="10 >>",
+            command=self.jump_forward_10,
+            width=8,
         )
-        self.btn_jump_forward.pack(side=tk.LEFT, padx=5)
+        jump_forward_frame.pack(side=tk.LEFT, padx=5)
 
-        self.btn_prev = tk.Button(
-            top_frame, text="← Vorheriges", command=self.previous_image, width=15
+        prev_frame, self.btn_prev = self.create_styled_button(
+            top_frame,
+            text="← Vorheriges",
+            command=self.previous_image,
+            width=15,
         )
-        self.btn_prev.pack(side=tk.LEFT, padx=5)
+        prev_frame.pack(side=tk.LEFT, padx=5)
 
-        self.btn_rotate_left = tk.Button(
-            top_frame, text="Links ⟲", command=self.rotate_left, width=15
+        rotate_left_frame, self.btn_rotate_left = self.create_styled_button(
+            top_frame,
+            text="Links ⟲",
+            command=self.rotate_left,
+            width=15,
         )
-        self.btn_rotate_left.pack(side=tk.LEFT, padx=5)
+        rotate_left_frame.pack(side=tk.LEFT, padx=5)
 
-        self.btn_rotate_right = tk.Button(
-            top_frame, text="Rechts ⟳", command=self.rotate_right, width=15
+        rotate_right_frame, self.btn_rotate_right = self.create_styled_button(
+            top_frame,
+            text="Rechts ⟳",
+            command=self.rotate_right,
+            width=15,
         )
-        self.btn_rotate_right.pack(side=tk.LEFT, padx=5)
+        rotate_right_frame.pack(side=tk.LEFT, padx=5)
 
-        self.btn_rotate_180 = tk.Button(
-            top_frame, text="180°", command=self.rotate_180, width=10
+        rotate_180_frame, self.btn_rotate_180 = self.create_styled_button(
+            top_frame,
+            text="180°",
+            command=self.rotate_180,
+            width=10,
         )
-        self.btn_rotate_180.pack(side=tk.LEFT, padx=5)
+        rotate_180_frame.pack(side=tk.LEFT, padx=5)
 
-        self.btn_reset = tk.Button(
-            top_frame, text="Reset", command=self.reset_rotation, width=10
+        reset_frame, self.btn_reset = self.create_styled_button(
+            top_frame,
+            text="Reset",
+            command=self.reset_rotation,
+            width=10,
         )
-        self.btn_reset.pack(side=tk.LEFT, padx=5)
+        reset_frame.pack(side=tk.LEFT, padx=5)
 
-        self.btn_save = tk.Button(
-            top_frame, text="Speichern", command=self.save_images, width=12
+        save_frame, self.btn_save = self.create_styled_button(
+            top_frame,
+            text="Speichern",
+            command=self.save_images,
+            width=12,
+            primary=True,
         )
-        self.btn_save.pack(side=tk.LEFT, padx=5)
+        save_frame.pack(side=tk.LEFT, padx=5)
 
-        self.lbl_goto = tk.Label(top_frame, text="Gehe zu Bild:")
+        self.lbl_goto = tk.Label(
+            top_frame,
+            text="Gehe zu Bild:",
+            bg=COLOR_TOOLBAR,
+            fg=COLOR_TEXT_MUTED,
+            font=FONT_NORMAL,
+        )
+
         self.lbl_goto.pack(side=tk.LEFT, padx=(15, 5))
 
         vcmd = (self.root.register(self.validate_number), "%P")
 
         self.entry_goto = tk.Entry(
-            top_frame, width=8, validate="key", validatecommand=vcmd
+            top_frame,
+            width=8,
+            validate="key",
+            validatecommand=vcmd,
+            font=FONT_NORMAL,
+            bg=COLOR_PANEL,
+            fg=COLOR_TEXT,
+            insertbackground=COLOR_TEXT,
+            relief=tk.FLAT,
+            bd=0,
+            highlightthickness=1,
+            highlightbackground=COLOR_BORDER,
+            highlightcolor=COLOR_MINT_DARK,
         )
-        self.entry_goto.pack(side=tk.LEFT, padx=5)
+        self.entry_goto.pack(side=tk.LEFT, padx=5, ipady=5)
 
-        self.btn_goto = tk.Button(
-            top_frame, text="Gehe zu", command=self.go_to_image, width=10
+        goto_frame, self.btn_goto = self.create_styled_button(
+            top_frame,
+            text="Gehe zu",
+            command=self.go_to_image,
+            width=10,
         )
-        self.btn_goto.pack(side=tk.LEFT, padx=5)
+        goto_frame.pack(side=tk.LEFT, padx=5)
 
         self.entry_goto.bind("<Return>", self.go_to_image)
 
-        self.lbl_folder = tk.Label(top_frame, text="Kein Ordner gewählt", anchor="w")
-        self.lbl_folder.pack(side=tk.LEFT, padx=10)
+        self.lbl_folder = tk.Label(
+            top_frame,
+            text="Kein Ordner gewählt",
+            anchor="w",
+            bg=COLOR_PANEL,
+            fg=COLOR_TEXT_MUTED,
+            font=FONT_NORMAL,
+            padx=8,
+            pady=6,
+            relief=tk.FLAT,
+            bd=0,
+            highlightthickness=1,
+            highlightbackground=COLOR_BORDER,
+        )
+        self.lbl_folder.pack(side=tk.LEFT, padx=(10, 0))
 
         # Kleiner Branding-Bereich oben rechts
         self.logo_frame = tk.Frame(
@@ -304,26 +484,35 @@ class VOBildTool:
             )
             self.lbl_logo.pack(anchor="e")
 
-        self.lbl_logo_year = tk.Label(
+        about_frame, self.btn_about = self.create_styled_button(
             self.logo_frame,
-            text=APP_COPYRIGHT_SHORT,
-            font=("Segoe UI", 8),
-            fg="#6B5A35",
+            text="Über",
+            command=self.show_about_dialog,
+            width=6,
         )
-        self.lbl_logo_year.pack(anchor="e")
+        about_frame.pack(anchor="center", pady=(4, 0))
 
-        self.btn_about = tk.Button(
-            self.logo_frame, text="Über", command=self.show_about_dialog, width=8
-        )
-        self.btn_about.pack(anchor="e", pady=(4, 0))
-
-        info_frame = tk.Frame(self.root)
+        info_frame = tk.Frame(self.root, bg=COLOR_WINDOW)
         info_frame.pack(side=tk.TOP, fill=tk.X, padx=10, pady=(0, 10))
 
-        self.lbl_file = tk.Label(info_frame, text="Keine Datei geladen", anchor="w")
+        self.lbl_file = tk.Label(
+            info_frame,
+            text="Keine Datei geladen",
+            anchor="w",
+            bg=COLOR_WINDOW,
+            fg=COLOR_TEXT,
+            font=FONT_NORMAL,
+        )
         self.lbl_file.pack(side=tk.TOP, fill=tk.X)
 
-        self.lbl_count = tk.Label(info_frame, text="Bild 0 von 0", anchor="w")
+        self.lbl_count = tk.Label(
+            info_frame,
+            text="Bild 0 von 0",
+            anchor="w",
+            bg=COLOR_WINDOW,
+            fg=COLOR_TEXT_MUTED,
+            font=FONT_NORMAL,
+        )
         self.lbl_count.pack(side=tk.TOP, fill=tk.X)
 
         self.image_frame = tk.Frame(self.root, bd=2, relief=tk.SUNKEN)
@@ -339,12 +528,51 @@ class VOBildTool:
         self.canvas.bind("<ButtonRelease-1>", self.on_mouse_up)
 
         self.progress = ttk.Progressbar(
-            self.root, orient="horizontal", length=300, mode="determinate"
+            self.root,
+            orient="horizontal",
+            length=300,
+            mode="determinate",
+            style="Pagina.Horizontal.TProgressbar",
         )
         self.progress.pack(side=tk.BOTTOM, fill=tk.X, padx=10, pady=5)
 
-        self.lbl_progress = tk.Label(self.root, text="", anchor="w")
-        self.lbl_progress.pack(side=tk.BOTTOM, fill=tk.X, padx=10, pady=(0, 5))
+        status_frame = tk.Frame(
+            self.root,
+            bg=COLOR_WINDOW,
+        )
+        status_frame.pack(
+            side=tk.BOTTOM,
+            fill=tk.X,
+            padx=10,
+            pady=(0, 5),
+        )
+
+        self.lbl_progress = tk.Label(
+            status_frame,
+            text="",
+            anchor="w",
+            bg=COLOR_WINDOW,
+            fg=COLOR_TEXT,
+            font=FONT_NORMAL,
+        )
+        self.lbl_progress.pack(
+            side=tk.LEFT,
+            fill=tk.X,
+            expand=True,
+        )
+
+        self.lbl_copyright = tk.Label(
+            status_frame,
+            text=APP_COPYRIGHT_SHORT,
+            anchor="e",
+            bg=COLOR_WINDOW,
+            fg=COLOR_TEXT_MUTED,
+            font=FONT_SMALL,
+        )
+        self.lbl_copyright.pack(
+            side=tk.RIGHT,
+            padx=(15, 0),
+        )
 
     def show_about_dialog(self):
         messagebox.showinfo(
