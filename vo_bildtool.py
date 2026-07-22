@@ -36,6 +36,7 @@ COLOR_TEXT_MUTED = "#6B746F"
 
 COLOR_CANVAS = "#555A57"
 COLOR_BORDER = "#A8B2AD"
+COLOR_TOOLBAR_BORDER = "#C7CEC8"
 
 FONT_NORMAL = ("Segoe UI", 9)
 FONT_BUTTON = ("Segoe UI", 9)
@@ -317,6 +318,28 @@ class VOBildTool:
     def build_ui(self):
         top_frame = tk.Frame(self.root, bg=COLOR_TOOLBAR)
         top_frame.pack(side=tk.TOP, fill=tk.X, padx=10, pady=(12, 14))
+
+        toolbar_border = tk.Frame(
+            self.root,
+            bg=COLOR_TOOLBAR_BORDER,
+            bd=0,
+            padx=1,
+            pady=1,
+        )
+        toolbar_border.pack(
+            side=tk.TOP,
+            fill=tk.X,
+            padx=10,
+            pady=(12, 14),
+        )
+
+        top_frame = tk.Frame(
+            toolbar_border,
+            bg=COLOR_TOOLBAR,
+        )
+        top_frame.pack(
+            fill=tk.X,
+        )
 
         open_folder_frame, self.btn_open_folder = self.create_styled_button(
             top_frame,
