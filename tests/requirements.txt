@@ -1,0 +1,3 @@
+# Isolierter Prüfstand CPython 3.15.2, Windows x64, Tk 9.0, Tcl 9.0.4
+# Keine Build-Abhängigkeiten. Keine Installationsfreigabe.
+Pillow==13.0.0

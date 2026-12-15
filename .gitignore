@@ -1,12 +1,15 @@
-# PyInstaller
-build/
-dist/
-*.spec
+# Lokale Python-Umgebungen
+/.venv/
+/.venv-pagina-test/
+/.venv-pagina-build/
 
-# Python
+# Python-Cache
 __pycache__/
 *.pyc
 
-# Exe / Icons
-*.exe
-*.ico
+# PyInstaller-Ausgaben des Projekt-Builds
+/build/
+/dist/
+
+# Ausschließlich erzeugte Prüfprotokolle
+/ausgaben/tests/*.log
