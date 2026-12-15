@@ -2,6 +2,7 @@
 from io import BytesIO
 from struct import unpack_from
 from zlib import crc32
+import re
 import warnings
 
 from PIL import Image, ImageOps, PngImagePlugin
@@ -186,8 +187,9 @@ def kontrolliere(data, referenz):
 
 
 def _jpeg_header(data):
-    """Enges Baseline-Profil mit genau einem Scan und ohne fremde APP-Blöcke."""
+    """Baseline mit einem Scan oder progressives JPEG ohne fremde APP-Blöcke."""
     pos, gesehen = 2, []
+    scans = 0
     while pos < len(data):
         _fordere(data[pos] == 255, "Ungültige JPEG-Markerfolge.")
         marker = data[pos+1]
@@ -195,9 +197,12 @@ def _jpeg_header(data):
         _fordere(n>=2 and pos+2+n<=len(data), "JPEG-Segment abgeschnitten.")
         block = data[pos+4:pos+2+n]
         pos += 2+n
-        _fordere(marker in (0xE0,0xE1,0xE2,0xDB,0xC0,0xC4,0xDA),
+        if scans:
+            _fordere(0xC2 in gesehen and marker in (0xC4,0xDA),
+                     "Unerwartetes Segment zwischen JPEG-Scans.")
+        _fordere(marker in (0xE0,0xE1,0xE2,0xDB,0xC0,0xC2,0xC4,0xDA),
                  "JPEG-Sonderprofil oder unbekannte Metadaten.")
-        if marker not in (0xDB,0xC4):
+        if marker not in (0xDB,0xC4,0xDA):
             _fordere(marker not in gesehen, "Mehrdeutige JPEG-Segmente.")
         gesehen.append(marker)
         if marker==0xE0:
@@ -210,13 +215,20 @@ def _jpeg_header(data):
             _fordere(block.startswith(b"Exif\0\0"), "Ungeprüftes APP1-Segment.")
         elif marker==0xE2:
             _fordere(block.startswith(b"ICC_PROFILE\0\1\1"), "Ungeprüftes ICC-Segment.")
-        elif marker==0xC0:
+        elif marker in (0xC0,0xC2):
+            _fordere(not (0xC0 in gesehen and 0xC2 in gesehen), "Mehrere JPEG-Rahmen.")
             _fordere(block[0]==8 and block[5]==3, "Nur JPEG RGB mit 8 Bit je Kanal.")
         elif marker==0xDA:
-            _fordere(0xE0 in gesehen and 0xC0 in gesehen and data.endswith(b"\xff\xd9")
-                     and b"\xff" not in data[pos:-2].replace(b"\xff\0",b""),
-                     "Weitere JPEG-Daten oder fehlendes Bildende.")
-            return gesehen
+            scans += 1
+            _fordere(0xE0 in gesehen and (0xC0 in gesehen or 0xC2 in gesehen)
+                     and scans<=64, "Unzulässige JPEG-Scanfolge.")
+            # FF 00 ist ein maskiertes Datenbyte. Jeder echte Marker wird geprüft.
+            ende = re.compile(rb"\xff[^\x00]").search(data, pos)
+            _fordere(ende and ende.start()>pos, "Leerer oder unvollständiger JPEG-Scan.")
+            pos = ende.start()
+            if ende.group()==b"\xff\xd9":
+                _fordere(pos+2==len(data), "Weitere Daten nach JPEG-Bildende.")
+                return gesehen
     raise Fehler("JPEG-Scan fehlt.")
 
 
