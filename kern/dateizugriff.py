@@ -91,6 +91,7 @@ def _pruefe_pfad(p, f, *, anzeige=False):
             st.st_file_attributes & ~(stat.FILE_ATTRIBUTE_NORMAL | stat.FILE_ATTRIBUTE_ARCHIVE)
             or not os.path.samestat(st,os.fstat(f.fileno()))):
         raise Fehler("Datei-ID, Attribute oder Verknüpfungen nicht zulässig.")
+    zone = None
     stream = _Stream()
     handle = K.FindFirstStreamW(str(p),0,c.byref(stream),0)
     _win(handle != INVALID)
@@ -98,11 +99,34 @@ def _pruefe_pfad(p, f, *, anzeige=False):
         if stream.name != "::$DATA":
             raise Fehler("Zusätzlicher Datenstrom.")
         while K.FindNextStreamW(handle,c.byref(stream)):
-            if not anzeige or stream.name != ":Zone.Identifier:$DATA":
+            if stream.name != ":Zone.Identifier:$DATA":
                 raise Fehler("Zusätzlicher Datenstrom.")
-        _win(c.get_last_error()==38)  # ERROR_HANDLE_EOF
+            zone = _zone(p, stream.size)
+        _win(c.get_last_error()==38)
+        return zone  # ERROR_HANDLE_EOF
     finally:
         K.FindClose(handle)
+
+
+def _zone(p, size=None, *, schreiben=None):
+    # Der Hauptstrom bleibt gebunden. DELETE-Freigabe auch beim Umbenennen.
+    neu = schreiben is not None
+    h = _handle(str(p)+":Zone.Identifier", 0x40000000 if neu else 0x80000000,
+                5, 1 if neu else 3, 0)
+    try:
+        fd = msvcrt.open_osfhandle(h, os.O_BINARY | (os.O_WRONLY if neu else os.O_RDONLY))
+    except BaseException:
+        K.CloseHandle(h)
+        raise
+    with os.fdopen(fd, "wb" if neu else "rb", buffering=0) as f:
+        if neu:
+            return _schreiben(f, schreiben)
+        if not 0 <= size <= GRENZE:
+            raise Fehler("Herkunftsmarkierung zu groß.")
+        data = f.read(size+1)
+        if len(data)!=size:
+            raise Fehler("Herkunftsmarkierung geändert.")
+        return data
 
 
 def _rechte(f, maske=7):
@@ -145,7 +169,7 @@ def _schreiben(f, daten):
 
 
 def _daten(p, f, *, anzeige=False):
-    _pruefe_pfad(p,f,anzeige=anzeige)
+    zone = _pruefe_pfad(p,f,anzeige=anzeige)
     vor = os.fstat(f.fileno())
     if vor.st_size > GRENZE:
         raise Fehler("Dateibudget überschritten.")
@@ -154,7 +178,8 @@ def _daten(p, f, *, anzeige=False):
     st = os.fstat(f.fileno())
     if len(b)!=vor.st_size or st.st_mtime_ns!=vor.st_mtime_ns or st.st_size!=len(b):
         raise Fehler("Änderung beim Lesen.")
-    return Fassung(p,st.st_dev,st.st_ino,len(b),st.st_mtime_ns,sha256(b).hexdigest()), b
+    return Fassung(p,st.st_dev,st.st_ino,len(b),st.st_mtime_ns,sha256(b).hexdigest(),
+                   sha256(zone).hexdigest() if zone is not None else None), b
 
 
 def lesen(p, *, anzeige=False):
@@ -164,7 +189,7 @@ def lesen(p, *, anzeige=False):
 
 
 def _kennung(fassung):
-    return [fassung.volume, fassung.datei, fassung.laenge, fassung.sha256]
+    return [fassung.volume, fassung.datei, fassung.laenge, fassung.sha256] + ([fassung.zone_hash] if fassung.zone_hash else [])
 
 
 def _reste(d):
@@ -260,7 +285,7 @@ def _ersatz_mit_alter_sid(quelle, original, rechte, ausgabe, pruefen, soll, punk
             f.truncate(len(ausgabe))
             os.fsync(f.fileno())
             kandidat, test = _daten(p,f)
-            if test!=ausgabe or _rechte(f)!=rechte:
+            if kandidat.zone_hash!=quelle.zone_hash or test!=ausgabe or _rechte(f)!=rechte:
                 raise Fehler("Ausgabe oder Berechtigungen abweichend.")
             pruefen(test,soll)
             punkt("geprueft")
@@ -316,7 +341,11 @@ def speichern(quelle, ziel, erzeugen, pruefen, punkt=lambda phase: None):
                 return _ersatz_mit_alter_sid(quelle,original,rechte,ausgabe,pruefen,soll,punkt)
             punkt("schreiben")
             _schreiben(neu,ausgabe)
+            if quelle.zone_hash is not None:
+                _zone(n, schreiben=_pruefe_pfad(o,original))
             kandidat, test = _daten(n,neu)
+            if kandidat.zone_hash != quelle.zone_hash:
+                raise Fehler("Herkunftsmarkierung abweichend.")
             if test!=ausgabe:
                 raise Fehler("Fehler beim Rücklesen.")
             pruefen(test,soll)

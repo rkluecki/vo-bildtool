@@ -27,6 +27,7 @@ class Fassung:
     laenge: int
     zeit_ns: int
     sha256: str
+    zone_hash: str | None = None
 
 
 @dataclass(frozen=True)
