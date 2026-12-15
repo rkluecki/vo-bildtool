@@ -102,14 +102,14 @@ def _pruefe_pfad(p, f):
         K.FindClose(handle)
 
 
-def _rechte(f):
+def _rechte(f, maske=7):
     # Besitzer, primäre Gruppe und DACL. Keine stillschweigende Rechteänderung.
     h = msvcrt.get_osfhandle(f.fileno())
     size = w.DWORD()
-    A.GetKernelObjectSecurity(h,7,None,0,c.byref(size))
+    A.GetKernelObjectSecurity(h,maske,None,0,c.byref(size))
     _win(size.value > 0)
     buf = c.create_string_buffer(size.value)
-    _win(A.GetKernelObjectSecurity(h,7,buf,len(buf),c.byref(size)))
+    _win(A.GetKernelObjectSecurity(h,maske,buf,len(buf),c.byref(size)))
     return buf.raw
 
 
@@ -228,6 +228,52 @@ def klaerung(ordner):
             "frei":befund=="frei" and not namen}
 
 
+def _ersatz_mit_alter_sid(quelle, original, rechte, ausgabe, pruefen, soll, punkt):
+    """Identische DACL, abweichender Besitzer und Gruppe. Nur mit NTFS-Rollback."""
+    ktm = c.WinDLL("KtmW32", use_last_error=True)
+    ktm.CreateTransaction.restype = w.HANDLE
+    ktm.CommitTransaction.argtypes = [w.HANDLE]
+    oeffnen = K.CreateFileTransactedW
+    oeffnen.argtypes = K.CreateFileW.argtypes + [w.HANDLE,c.c_void_p,c.c_void_p]
+    oeffnen.restype = w.HANDLE
+    p = quelle.pfad
+    tx = ktm.CreateTransaction(None,None,0,0,0,0,None)
+    _win(tx != INVALID)
+    try:
+        original.close()
+        h = oeffnen(str(p),0xC0000000,1,None,3,0x200080,None,tx,None,None)
+        _win(h != INVALID)
+        try:
+            fd = msvcrt.open_osfhandle(h,os.O_BINARY | os.O_RDWR)
+        except BaseException:
+            K.CloseHandle(h)
+            raise
+        with os.fdopen(fd,"r+b",buffering=0) as f:
+            if _daten(p,f)[0]!=quelle or _rechte(f)!=rechte:
+                raise Fehler("Quelle oder Berechtigungen geändert.")
+            punkt("schreiben")
+            f.seek(0)
+            _schreiben(f,ausgabe)
+            f.truncate(len(ausgabe))
+            os.fsync(f.fileno())
+            kandidat, test = _daten(p,f)
+            if test!=ausgabe or _rechte(f)!=rechte:
+                raise Fehler("Ausgabe oder Berechtigungen abweichend.")
+            pruefen(test,soll)
+            punkt("geprueft")
+        _win(ktm.CommitTransaction(tx))
+    finally:
+        K.CloseHandle(tx)  # Ohne Commit verwirft NTFS alle Änderungen.
+    try:
+        with _datei(p) as f:
+            final, test = _daten(p,f)
+            if _kennung(final)!=_kennung(kandidat) or test!=ausgabe or _rechte(f)!=rechte:
+                raise Fehler("Ziel oder Berechtigungen abweichend.")
+            return final
+    except Exception as exc:
+        raise Pruefhalt(f"Ausgabe geschrieben. Ziel prüfen. {exc}") from exc
+
+
 def speichern(quelle, ziel, erzeugen, pruefen, punkt=lambda phase: None):
     """ziel=None bedeutet bewusster Ersatz. punkt dient reproduzierbaren Fehlerproben."""
     o = _pfad(quelle.pfad)
@@ -257,8 +303,14 @@ def speichern(quelle, ziel, erzeugen, pruefen, punkt=lambda phase: None):
         gehalten = publiziert = False
         try:
             neu = stack.enter_context(_datei(n,True))
-            if ersetzen and _rechte(original)!=_rechte(neu):
-                raise Fehler("Abweichende Berechtigungen vor temporärer Ausgabe.")
+            rechte = _rechte(original) if ersetzen else None
+            if ersetzen and rechte!=_rechte(neu):
+                if (_rechte(original,4)!=_rechte(neu,4) or
+                        _rechte(original,1)==_rechte(neu,1) or
+                        _rechte(original,2)==_rechte(neu,2)):
+                    raise Fehler("Abweichende Berechtigungen vor temporärer Ausgabe.")
+                _entfernen(neu,n)
+                return _ersatz_mit_alter_sid(quelle,original,rechte,ausgabe,pruefen,soll,punkt)
             punkt("schreiben")
             _schreiben(neu,ausgabe)
             kandidat, test = _daten(n,neu)
