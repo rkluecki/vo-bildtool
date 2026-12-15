@@ -125,6 +125,8 @@ class Navigation:
             self.thumbnail()
 
     def thumbnail(self):
+        if self.busy:
+            return
         size = self.thumbsize or 32
         def read(p):
             _,data = dateizugriff.lesen(p,anzeige=True)

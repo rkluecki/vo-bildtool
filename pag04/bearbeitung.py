@@ -1,4 +1,5 @@
 """Befehle und Rückmeldungen der Sitzung für Bilddateien."""
+from concurrent.futures import wait
 from queue import SimpleQueue
 from .speicherplatz import Speicherplatz
 from tkinter import messagebox
@@ -67,7 +68,14 @@ class Bearbeitung:
             raise ValueError('Bearbeitungsstand geändert. Auswahl erneut prüfen.')
         self.stop.clear()
         q = SimpleQueue()
-        f = self.pool.submit(self.core.speichern,plan,abbruch=self.stop.is_set,melden=q.put)
+        miniatur = self.job
+
+        def speichern_nach_miniatur():
+            if miniatur is not None:
+                wait([miniatur])
+            return self.core.speichern(plan,abbruch=self.stop.is_set,melden=q.put)
+
+        f = self.pool.submit(speichern_nach_miniatur)
         self.busy = True
         self.working(True)
         self.workspace.state(['disabled'])

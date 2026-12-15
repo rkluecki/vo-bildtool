@@ -47,10 +47,22 @@ def _pfad(p):
     return p
 
 
-def _handle(p, zugriff, teilen, modus, flags):
-    h = K.CreateFileW(str(p), zugriff, teilen, None, modus, flags|0x200000, None)
+def _handle(p, zugriff, teilen, modus, flags, tx=None):
+    # Innerhalb einer NTFS-Transaktion muss jeder Strom derselben Datei transaktional
+    # geöffnet werden, sonst verweigert NTFS den Zugriff (WinError 32).
+    if tx is not None:
+        h = _transaktional()(str(p), zugriff, teilen, None, modus, flags|0x200000, None, tx, None, None)
+    else:
+        h = K.CreateFileW(str(p), zugriff, teilen, None, modus, flags|0x200000, None)
     _win(h != INVALID)
     return h
+
+
+def _transaktional():
+    oeffnen = K.CreateFileTransactedW
+    oeffnen.argtypes = K.CreateFileW.argtypes + [w.HANDLE,c.c_void_p,c.c_void_p]
+    oeffnen.restype = w.HANDLE
+    return oeffnen
 
 
 @contextmanager
@@ -85,7 +97,7 @@ class _Stream(c.Structure):
     _fields_ = [("size",c.c_longlong),("name",c.c_wchar*296)]
 
 
-def _pruefe_pfad(p, f, *, anzeige=False):
+def _pruefe_pfad(p, f, *, anzeige=False, tx=None):
     st = p.lstat()
     if (not stat.S_ISREG(st.st_mode) or st.st_nlink!=1 or
             st.st_file_attributes & ~(stat.FILE_ATTRIBUTE_NORMAL | stat.FILE_ATTRIBUTE_ARCHIVE)
@@ -101,18 +113,18 @@ def _pruefe_pfad(p, f, *, anzeige=False):
         while K.FindNextStreamW(handle,c.byref(stream)):
             if stream.name != ":Zone.Identifier:$DATA":
                 raise Fehler("Zusätzlicher Datenstrom.")
-            zone = _zone(p, stream.size)
+            zone = _zone(p, stream.size, tx=tx)
         _win(c.get_last_error()==38)
         return zone  # ERROR_HANDLE_EOF
     finally:
         K.FindClose(handle)
 
 
-def _zone(p, size=None, *, schreiben=None):
+def _zone(p, size=None, *, schreiben=None, tx=None):
     # Der Hauptstrom bleibt gebunden. DELETE-Freigabe auch beim Umbenennen.
     neu = schreiben is not None
     h = _handle(str(p)+":Zone.Identifier", 0x40000000 if neu else 0x80000000,
-                5, 1 if neu else 3, 0)
+                5, 1 if neu else 3, 0, tx)
     try:
         fd = msvcrt.open_osfhandle(h, os.O_BINARY | (os.O_WRONLY if neu else os.O_RDONLY))
     except BaseException:
@@ -168,8 +180,8 @@ def _schreiben(f, daten):
     os.fsync(f.fileno())
 
 
-def _daten(p, f, *, anzeige=False):
-    zone = _pruefe_pfad(p,f,anzeige=anzeige)
+def _daten(p, f, *, anzeige=False, tx=None):
+    zone = _pruefe_pfad(p,f,anzeige=anzeige,tx=tx)
     vor = os.fstat(f.fileno())
     if vor.st_size > GRENZE:
         raise Fehler("Dateibudget überschritten.")
@@ -261,9 +273,7 @@ def _ersatz_mit_alter_sid(quelle, original, rechte, ausgabe, pruefen, soll, punk
     ktm = c.WinDLL("KtmW32", use_last_error=True)
     ktm.CreateTransaction.restype = w.HANDLE
     ktm.CommitTransaction.argtypes = [w.HANDLE]
-    oeffnen = K.CreateFileTransactedW
-    oeffnen.argtypes = K.CreateFileW.argtypes + [w.HANDLE,c.c_void_p,c.c_void_p]
-    oeffnen.restype = w.HANDLE
+    oeffnen = _transaktional()
     p = quelle.pfad
     tx = ktm.CreateTransaction(None,None,0,0,0,0,None)
     _win(tx != INVALID)
@@ -277,14 +287,14 @@ def _ersatz_mit_alter_sid(quelle, original, rechte, ausgabe, pruefen, soll, punk
             K.CloseHandle(h)
             raise
         with os.fdopen(fd,"r+b",buffering=0) as f:
-            if _daten(p,f)[0]!=quelle or _rechte(f)!=rechte:
+            if _daten(p,f,tx=tx)[0]!=quelle or _rechte(f)!=rechte:
                 raise Fehler("Quelle oder Berechtigungen geändert.")
             punkt("schreiben")
             f.seek(0)
             _schreiben(f,ausgabe)
             f.truncate(len(ausgabe))
             os.fsync(f.fileno())
-            kandidat, test = _daten(p,f)
+            kandidat, test = _daten(p,f,tx=tx)
             if kandidat.zone_hash!=quelle.zone_hash or test!=ausgabe or _rechte(f)!=rechte:
                 raise Fehler("Ausgabe oder Berechtigungen abweichend.")
             pruefen(test,soll)
