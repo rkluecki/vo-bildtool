@@ -1,7 +1,5 @@
-import subprocess
-from pathlib import Path
+from pag04.app import start
 
-projektordner = Path(__file__).resolve().parent
-bat_datei = projektordner / "start_vo_tool.bat"
 
-subprocess.call(str(bat_datei))
+if __name__ == "__main__":
+    start()

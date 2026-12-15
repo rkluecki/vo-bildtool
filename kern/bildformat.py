@@ -36,6 +36,10 @@ def _png(data):
             key, sep, val = wert.partition(b"\0")
             key = key.decode("latin1")
             _fordere(sep and key and key not in text, "Mehrdeutige PNG-Textfelder.")
+            # Pillow wertet diese Textfelder als Metadaten aus, auch nach IDAT.
+            _fordere(key.casefold() not in {"xml:com.adobe.xmp", "xmp", "exif",
+                                            "raw profile type exif", "raw profile type xmp"},
+                     "PNG-Orientierung aus Text nicht eindeutig prüfbar.")
             text[key] = val.decode("latin1")
         if typ == b"IEND":
             _fordere(n == 0 and ende+4 == len(data), "PNG-Daten nach Bildende.")
@@ -99,6 +103,8 @@ def _lesen(data, schreiben):
             _fordere(orient in range(1,9), "Ungültige EXIF-Orientierung.")
             if not schreiben:
                 return ImageOps.exif_transpose(im), fmt, {}
+            _fordere(type(orient) is int and orient == 1,
+                     "Schreiben nur mit Orientierung 1.")
             _fordere(getattr(im, "n_frames", 1) == 1, "Mehrbilddatei ist schreibgeschützt.")
             _fordere(im.mode in {"PNG":("L","RGB","RGBA"),"BMP":("RGB",),
                                  "TIFF":("L","RGB")}.get(fmt, ()),
@@ -123,7 +129,7 @@ def _lesen(data, schreiben):
                 dpi = tuple(im.info["dpi"])
                 _fordere(len(dpi)==2 and all(0 < x <= 100000 for x in dpi), "DPI ungültig.")
                 meta["dpi"] = dpi
-            return im.copy(), fmt, meta
+            return ImageOps.exif_transpose(im), fmt, meta
 
 
 def lesen(data, schreiben=False):
@@ -245,7 +251,7 @@ def _jpeg_lesen(data):
 
 
 def jpeg_kodieren(data, plan, groesse, qualitaet):
-    """Isoliertes Prüfprofil. Freigabe über Sitzung, nie über die Dateiendung."""
+    """Geprüftes Baseline-Profil. Freigabe über Sitzung, nie über die Dateiendung."""
     _fordere(type(qualitaet) is int and 1<=qualitaet<=100,"Ungültige JPEG-Qualität.")
     try:
         im, info, orient, _ = _jpeg_lesen(data)

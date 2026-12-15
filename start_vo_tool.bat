@@ -1,4 +1,3 @@
 @echo off
-cd /d D:\Postgeschichte_PC\IT-Entwicklung\Historische_Suite_Projektordner\Pagina\app\Python
-call .venv\Scripts\activate
-python vo_bildtool.py
+cd /d "%~dp0" || exit /b 1
+".venv-pagina-build\Scripts\python.exe" -B -m pag04.app

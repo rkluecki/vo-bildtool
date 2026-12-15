@@ -138,7 +138,7 @@ def _stapel(plan, *, aktuell, jpeg_test=False, abbruch=lambda:False, melden=lamb
 class Sitzung:
     """Einziger öffentlicher Speicherweg. Änderungen während des Laufs ablehnen."""
 
-    def __init__(self, budget=64*1024**2, *, jpeg_test=False):
+    def __init__(self, budget=64*1024**2, *, jpeg=False, jpeg_test=False):
         if type(budget) is not int or budget<0:
             raise Fehler("Ungültiges Cachebudget.")
         self._lock = RLock()
@@ -149,7 +149,8 @@ class Sitzung:
         self._cache = OrderedDict()
         self._budget = budget
         self._bytes = 0
-        self._jpeg = jpeg_test is True
+        self._produktiv_jpeg = jpeg is True
+        self._jpeg = self._produktiv_jpeg or jpeg_test is True
         self._revision = 0
 
     @property
@@ -246,7 +247,7 @@ class Sitzung:
                 self._staende[p]=replace(neu,revision=self._revision)
             return self._staende[p]
 
-    def vorschau(self,s,groesse=None):
+    def vorschau(self,s,groesse=None,*,basis=False):
         with self._lock:
             self._frei()
             p=s.quelle.pfad
@@ -270,7 +271,7 @@ class Sitzung:
                     raise Fehler("Quelle geändert. Neu laden.")
                 im,_,_=bildformat.lesen(daten)
                 self._merken(s,im)
-            ansicht=bildformat.anwenden(im,s.plan)
+            ansicht=im.copy() if basis else bildformat.anwenden(im,s.plan)
             if groesse:
                 ansicht.thumbnail(groesse)
             return s,ansicht
@@ -290,6 +291,8 @@ class Sitzung:
                 p=a.stand.quelle.pfad
                 self._pruefe(p)
                 self._pruefe(a.ziel)
+                if self._produktiv_jpeg and a.qualitaet != 100:
+                    raise Fehler("Produktive JPEG-Qualität muss 100 sein.")
                 if a.stand!=self.stand(p):
                     raise Fehler("Veralteter Auftrag. Auswahl erneut bestätigen.")
                 if p in quellen or a.ziel in ziele or (

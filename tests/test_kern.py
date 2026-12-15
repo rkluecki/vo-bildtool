@@ -51,8 +51,11 @@ class Basis(unittest.TestCase):
 
 class Positiv(Basis):
     def test_T001_ersatz(self):
+        erwartet = sl.vorschau(self.ed)[1].tobytes()
         r=einzelprobe(Auftrag.ersatz(self.ed))
         self.assertEqual(r.status,Status.ERFOLG,r)
+        with Image.open(self.p) as out:
+            self.assertEqual(out.tobytes(), erwartet)
         self.assertEqual(r.fassung,sl.laden(self.p).quelle)
         self.assertEqual(sl.uebernehmen(self.ed,r).groesse,(29,43))
         self.assertEqual(list(self.d.iterdir()),[self.p])
@@ -62,6 +65,8 @@ class Positiv(Basis):
         r=einzelprobe(Auftrag(self.ed,k))
         self.assertEqual(r.status,Status.ERFOLG,r)
         self.assertEqual(self.p.read_bytes(),self.alt)
+        with Image.open(k) as out:
+            self.assertEqual(out.tobytes(), sl.vorschau(self.ed)[1].tobytes())
         neu=sl.uebernehmen(self.ed,r)
         self.assertTrue(neu.exportiert and neu.geaendert)
         self.assertEqual(len(list(self.d.iterdir())),2)
@@ -298,6 +303,38 @@ class Schutz(Basis):
         fremd.write_bytes(b"fremd")
         self.assertEqual(einzelprobe(Auftrag.ersatz(self.ed)).status,Status.HALT)
         self.assertEqual(fremd.read_bytes(),b"fremd")
+
+    def test_B02_png_text(self):
+        ex = Image.Exif()
+        ex[274] = 3
+        raw = ex.tobytes()
+        for key, value in [
+            ("XML:com.adobe.xmp", 'tiff:Orientation="3"'),
+            ("XML:com.adobe.xmp", '<tiff:Orientation>3</tiff:Orientation>'),
+            ("Raw profile type exif", f"\nexif\n{len(raw)}\n{raw.hex()}"),
+        ]:
+            with self.subTest(key=key, value=value):
+                meta = PngImagePlugin.PngInfo()
+                meta.add_text(key, value)
+                bild().save(self.p, pnginfo=meta)
+                self.alt = self.p.read_bytes()
+                stand = b.drehen(sl.laden(self.p), 90)
+                ref = bild().transpose(Image.Transpose.ROTATE_270)
+                self.assertEqual(sl.vorschau(stand)[1].tobytes(), ref.tobytes())
+                with self.assertRaisesRegex(Fehler, "Orientierung"):
+                    bf.lesen(self.alt, True)
+                for a in (Auftrag(stand, self.d/"Kopie.png"), Auftrag.ersatz(stand)):
+                    r = einzelprobe(a)
+                    self.assertEqual(r.status, Status.FEHLER, r)
+                    self.assertIn("Orientierung", r.meldung)
+                    self.intakt()
+
+    def test_B02_png_unklar(self):
+        meta = PngImagePlugin.PngInfo()
+        meta.add_text("XML:com.adobe.xmp", 'tiff:Orientation="?"')
+        bild().save(self.p, pnginfo=meta)
+        with self.assertRaisesRegex(Fehler, "Orientierung"):
+            bf.lesen(self.p.read_bytes(), True)
 
     def test_F03_orientiertes_tiff(self):
         self.sperre("RGB","TIFF",tiffinfo={274:6})

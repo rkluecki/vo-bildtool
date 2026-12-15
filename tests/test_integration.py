@@ -40,7 +40,7 @@ class Basis(unittest.TestCase):
         p.write_bytes(self.alt)
         return self.s.bearbeiten(self.s.laden(p),b.drehen,180)
 
-    def jpeg(self,orient=1,extra=False):
+    def jpeg(self,orient=1,extra=False,*,produktiv=False):
         self.j=self.d/"brief.jpg"
         self.ex=Image.Exif()
         self.ex[274]=orient
@@ -51,7 +51,7 @@ class Basis(unittest.TestCase):
         self.icc=ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
         muster("times.ttf",(25,21,17),(249,248,241),1).save(
             self.j,quality=95,subsampling=0,dpi=(300,200),exif=self.ex,icc_profile=self.icc)
-        self.s=sl.Sitzung(jpeg_test=True)
+        self.s=sl.Sitzung(jpeg=produktiv,jpeg_test=not produktiv)
         s=self.s.laden(self.j)
         s=self.s.bearbeiten(s,b.drehen,90)
         return self.s.bearbeiten(s,b.zuschnitt,(10,10,300,330))
@@ -111,7 +111,7 @@ class Funktion(Basis):
     def test_JPEG_Orientierungen_Kopie(self):
         for i in range(1,9):
             with self.subTest(orient=i):
-                s=self.jpeg(i)
+                s=self.jpeg(i,produktiv=True)
                 alt=self.j.read_bytes()
                 v=self.s.vorschau(s)[1]
                 k=self.d/f"ausgabe{i}.jpeg"
@@ -130,8 +130,15 @@ class Funktion(Basis):
                     with Image.open(io.BytesIO(bf.jpeg_probe(v))) as ref:
                         self.assertEqual(im.tobytes(),ref.tobytes())
 
+    def test_JPEG_Produktiv_Qualitaet(self):
+        self.jpeg(produktiv=True)
+        alt=self.j.read_bytes()
+        with self.assertRaises(Fehler):
+            self.s.speichern(self.s.planen(ersetzen=True,qualitaet=95))
+        self.assertEqual(self.j.read_bytes(),alt)
+
     def test_JPEG_Ersatz(self):
-        self.jpeg()
+        self.jpeg(produktiv=True)
         r,=self.s.speichern(self.plan())
         self.assertEqual(r.status,Status.ERFOLG,r.meldung)
         self.assertEqual(self.s.stand(self.j).groesse,(290,320))
@@ -305,14 +312,14 @@ class Schutz(Basis):
         self.assertEqual(r.status,Status.FEHLER)
 
     def test_JPEG_unbekannte_EXIF(self):
-        self.jpeg(extra=True)
+        self.jpeg(extra=True,produktiv=True)
         alt=self.j.read_bytes()
         r,=self.s.speichern(self.plan())
         self.assertEqual(r.status,Status.FEHLER)
         self.assertEqual(self.j.read_bytes(),alt)
 
     def test_JPEG_fremdes_APP(self):
-        self.jpeg()
+        self.jpeg(produktiv=True)
         alt=self.j.read_bytes()
         self.j.write_bytes(alt[:2]+b"\xff\xed\x00\x06abcd"+alt[2:])
         s=self.s.laden(self.j,verwerfen=True)

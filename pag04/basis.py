@@ -3,6 +3,7 @@ from pathlib import Path
 import tkinter as tk
 from PIL import Image, ImageDraw, ImageFont
 
+VERSION = '2.0.0'
 GRUEN = '#104B34'
 CREME = '#faf6ea'
 PFADE = dict(line.split('=', 1) for line in
@@ -22,7 +23,7 @@ def fenster():
     u = c.windll.user32
     u.SetProcessDpiAwarenessContext(c.c_void_p(-4))
     r = tk.Tk()
-    r.title("Pagina    ·    Bildarbeitsplatz     /     PAG-04.3")
+    r.title(f'Pagina    ·    Bildarbeitsplatz     /     {VERSION}')
     r.update_idletasks()
     hwnd = u.GetParent(r.winfo_id())
     dpi = u.GetDpiForWindow(hwnd)

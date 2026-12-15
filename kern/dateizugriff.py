@@ -43,7 +43,7 @@ def _pfad(p):
         raise Fehler("Kein lokales Festlaufwerk.")
     _win(K.GetVolumeInformationW(p.anchor,None,0,None,None,None,fs,len(fs)))
     if fs.value!="NTFS":
-        raise Fehler("Nur NTFS im Testprofil.")
+        raise Fehler("Nur lokale NTFS-Laufwerke werden unterstützt.")
     return p
 
 
