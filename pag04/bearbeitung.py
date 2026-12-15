@@ -70,7 +70,7 @@ class Bearbeitung:
         f = self.pool.submit(self.core.speichern,plan,abbruch=self.stop.is_set,melden=q.put)
         self.busy = True
         self.working(True)
-        self.save.state(['disabled'])
+        self.workspace.state(['disabled'])
         self.progress.configure(maximum=len(plan),value=0)
         results = []
         def poll():
@@ -87,7 +87,7 @@ class Bearbeitung:
                 return
             self.busy = False
             self.working(False)
-            self.save.state(['!disabled'])
+            self.workspace.state(['!disabled'])
             try:
                 f.result()
                 self.results = tuple(results)

@@ -19,6 +19,16 @@ from .bildansicht import Bildansicht
 from .bearbeitung import Bearbeitung
 
 
+def ist_bild(p):
+    if p.is_symlink() or not p.is_file():
+        return False
+    try:
+        with Image.open(p, formats=('PNG','BMP','TIFF','JPEG','GIF')):
+            return True
+    except (Image.UnidentifiedImageError, FileNotFoundError):
+        return False
+
+
 def monitors():
     areas = []
     callback = c.WINFUNCTYPE(c.c_int,c.c_void_p,c.c_void_p,c.POINTER(RECT),c.c_void_p)
@@ -172,7 +182,7 @@ class Platz(Oberflaeche, Navigation, Bildansicht, Bearbeitung):
             files = self.sortiert(p for p in folder.iterdir()
                                   if p.suffix.lower() in {'.png','.bmp','.tif','.tiff','.jpg','.jpeg','.gif'}
                                   and (not self.testquellen or p.match('Blatt-*.png'))
-                                  and not p.is_symlink() and p.is_file())
+                                  and ist_bild(p))
             if not files:
                 raise ValueError('Keine unterstützten Bilddateien im Ordner.')
         except (OSError,ValueError) as exc:

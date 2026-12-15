@@ -38,13 +38,16 @@ class Navigation:
                     self.panel.close()
                     return 'break'
                 return
-            if self.busy or self.r.grab_current() or e.widget.winfo_class() in inputs:
+            if self.busy or self.r.grab_current():
                 return
             key = e.keysym
+            if ctrl and key.lower()=='s':
+                self.arbeitsplatz()
+                return 'break'
+            if e.widget.winfo_class() in inputs:
+                return
             if ctrl:
-                if key.lower()=='s':
-                    self.arbeitsplatz(True)
-                elif key.lower() in ('z','y'):
+                if key.lower() in ('z','y'):
                     self.edit(b.zurueck if key.lower()=='z' else b.wiederholen)
                 elif key in ('Up','Down'):
                     self.go(self.i+(-10 if key=='Up' else 10))
@@ -86,6 +89,9 @@ class Navigation:
                 return self.go(n-1)
         except ValueError:
             pass
+        self.entry.delete(0,'end')
+        if self.files:
+            self.entry.insert(0,str(self.i+1))
         self.note.set(f'Bitte eine Bildnummer von 1 bis {len(self.files)} eingeben.')
 
     def toggle(self):
@@ -111,7 +117,7 @@ class Navigation:
         for j,row in enumerate(self.rows):
             i = self.page+j
             if i>=len(self.files):
-                row.configure(image='',text='',state='disabled')
+                row.configure(image='',text='',state='disabled',style='Seite.TButton')
                 continue
             label = ('▶  ' if i==self.i else '')+f'{i+1:04}'+self.marks.get(i,'')
             row.configure(style='Wahl.TButton' if i==self.i else 'Seite.TButton',state='normal',image=self.thumbs.get(i,''),text=label)

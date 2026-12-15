@@ -55,8 +55,7 @@ class Einstellungen(simpledialog.Dialog):
 
 
 HINWEISE = {
-    'Speichern':'Aktuelles Bild speichern · Strg+S',
-    'Speicherarbeitsplatz':'Offene Bilder auswählen und speichern',
+    'Speicherarbeitsplatz':'Offene Bilder auswählen und speichern · Strg+S',
     'Ordner wechseln':'Bildordner auswählen',
     'Einstellungen':'Sortierung, Seitenleiste, Tooltips und JPEG-Profil',
     'Seiten':'Miniaturen ein- oder ausblenden',

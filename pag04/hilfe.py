@@ -10,7 +10,7 @@ THEMEN = {
     "Navigation": "Öffnen Sie über „Bildordner auswählen“ oder „Ordner wechseln“ einen lokalen NTFS-Ordner. Wählen Sie links eine Miniatur oder geben Sie unten die Bildnummer ein und drücken Sie Eingabe. Pfeile blättern außerhalb des Eingabefelds. Mit ±10 springen Sie weiter. Offene Bearbeitungen bleiben beim Blättern erhalten.",
     "Zuschnitt": "Im Modus Rahmen links ziehen, innen verschieben und die gelben Griffe nachstellen. Rechts ziehen verschiebt die Ansicht. Vorschau zeigt das Ergebnis. Entf löscht den Rahmen, 0 setzt die Drehung zurück. Strg+Z macht den letzten Schritt rückgängig.",
     "Original": "Hier sehen Sie die Quelle ohne vorgemerkte Änderungen. Wechseln Sie zu Rahmen, um zu bearbeiten, oder zu Vorschau, um das Ergebnis zu sehen.",
-    "Vorschau": "Prüfen Sie Ausschnitt und Drehung. Zum Korrigieren zurück zu Rahmen. Strg+S öffnet die Auswahl für das aktuelle Bild. Es wird noch nichts geschrieben.",
+    "Vorschau": "Prüfen Sie Ausschnitt und Drehung. Zum Korrigieren zurück zu Rahmen. Strg+S öffnet den Speicherarbeitsplatz. Es wird noch nichts geschrieben.",
     "Speicherarbeitsplatz": "Wählen Sie Umfang und Ziel. Bei Auswahl markieren Sie Zeilen per Klick oder Leertaste. Kopien bleiben im Quellordner und lassen die Bearbeitung offen. Überschreiben ersetzt Originale ohne Sicherung oder Rückgängig. JPEG wird verlustbehaftet mit Qualität 100 und 4:4:4 neu kodiert. Ungeprüfte Formate bleiben gesperrt.",
     "Speichervorgang": "Abbrechen wirkt an der Dateigrenze. Bereits gespeicherte Bilder bleiben gespeichert. Prüfen Sie danach jede Zeile der Ergebnisübersicht.",
     "Ergebnisübersicht": "Markieren Sie eine Zeile für Details. Ausstehende Bilder wurden noch nicht verarbeitet. Bei Prüfhalt weder wiederholen noch Arbeitsdateien löschen. Quelle und Ziel manuell zuordnen.",
@@ -53,7 +53,7 @@ def einrichten(app, navigation):
             thema = "Navigation"
         elif fokus in app.modes.values() or fokus == app.cv or app.drag:
             thema = "Zuschnitt" if app.mode == "Rahmen" else app.mode
-        elif fokus in (app.workspace, app.save):
+        elif fokus == app.workspace:
             thema = "Speicherarbeitsplatz"
         else:
             thema = "Navigation" if fokus in (None, root) else "Zuschnitt"

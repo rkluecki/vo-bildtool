@@ -71,7 +71,7 @@ def ablauf(root, app, folder, alt):
     right = app.btn_next if alt else button('Nächstes Bild')
     left = app.btn_prev if alt else button('Vorheriges Bild')
     rotate = app.btn_rotate_left if alt else button('90° nach links')
-    save = app.btn_save if alt else app.save
+    save = app.btn_save if alt else app.workspace
     initial = inventar(folder)
     if alt:
         with patch.object(filedialog,'askdirectory',return_value=''):

@@ -346,7 +346,7 @@ def tastatur(a):
         send(vk,ctrl)
         assert a.i==index and a.seq==seq+(0 if unchanged else 1),(vk,ctrl,a.i,a.seq-seq)
     print('Windows SendInput, Num-Lock',u.GetKeyState(144)&1)
-    for widget in (r,a.cv,a.rows[1],a.save,a.workspace):
+    for widget in (r,a.cv,a.rows[1],a.workspace):
         widget.focus_set()
         wait()
         assert r.focus_get()==widget
@@ -452,11 +452,14 @@ def speicherprobe(a):
     a.cv.focus_force()
     wait()
     key('Control-s')
-    assert a.panel.indices()=={0} and a.panel.start.instate(['disabled'])
+    assert a.panel.indices()==set(a.marks) and a.panel.start.instate(['disabled'])
     a.panel.cancel.invoke()
     wait()
     assert [p.read_bytes() for p in a.files]==originals
-    a.save.invoke()
+    a.workspace.invoke()
+    a.panel.umfang.set('Aktuell')
+    a.panel.refresh()
+    assert a.panel.indices()=={0}
     wait()
     assert choose()==[Status.ERFOLG] and len(a.marks)==4
     a.panel.close()

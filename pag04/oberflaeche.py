@@ -66,8 +66,7 @@ class Oberflaeche:
         line(head)
         self.collection = tk.StringVar(value='Mustersammlung A' if self.testquellen else 'Kein Ordner')
         label(head,textvariable=self.collection,font=('Segoe UI Semibold',11)).pack(side='left')
-        self.save = button(head,'Speichern',lambda:self.arbeitsplatz(True),'save','Primaer.TButton','right')
-        self.workspace = button(head,'Speicherarbeitsplatz',self.arbeitsplatz,'copy',side='right')
+        self.workspace = button(head,'Speicherarbeitsplatz',self.arbeitsplatz,'copy','Primaer.TButton','right')
         prefs = button(head,'Einstellungen',self.settings,'settings',side='right')
         folders = button(head,'Ordner wechseln',self.switch,'folder-open',side='right')
 
