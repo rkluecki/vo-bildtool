@@ -222,7 +222,7 @@ class Sitzung:
                 raise Fehler("Offene Bearbeitung zuerst abschließen oder ausdrücklich verwerfen.")
             self._entfernen(p)
             self._staende.pop(p,None)
-            f,daten=dateizugriff.lesen(p)
+            f,daten=dateizugriff.lesen(p,anzeige=True)
             im,_,_=bildformat.lesen(daten)
             self._revision+=1
             s=Stand(f,im.size,self._revision)
@@ -266,7 +266,7 @@ class Sitzung:
                 self._cache.move_to_end(p)
                 im=self._cache[p][1]
             else:
-                neu,daten=dateizugriff.lesen(p)
+                neu,daten=dateizugriff.lesen(p,anzeige=True)
                 if neu!=f:
                     raise Fehler("Quelle geändert. Neu laden.")
                 im,_,_=bildformat.lesen(daten)

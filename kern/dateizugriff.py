@@ -85,7 +85,7 @@ class _Stream(c.Structure):
     _fields_ = [("size",c.c_longlong),("name",c.c_wchar*296)]
 
 
-def _pruefe_pfad(p, f):
+def _pruefe_pfad(p, f, *, anzeige=False):
     st = p.lstat()
     if (not stat.S_ISREG(st.st_mode) or st.st_nlink!=1 or
             st.st_file_attributes & ~(stat.FILE_ATTRIBUTE_NORMAL | stat.FILE_ATTRIBUTE_ARCHIVE)
@@ -95,8 +95,11 @@ def _pruefe_pfad(p, f):
     handle = K.FindFirstStreamW(str(p),0,c.byref(stream),0)
     _win(handle != INVALID)
     try:
-        if stream.name != "::$DATA" or K.FindNextStreamW(handle,c.byref(stream)):
+        if stream.name != "::$DATA":
             raise Fehler("Zusätzlicher Datenstrom.")
+        while K.FindNextStreamW(handle,c.byref(stream)):
+            if not anzeige or stream.name != ":Zone.Identifier:$DATA":
+                raise Fehler("Zusätzlicher Datenstrom.")
         _win(c.get_last_error()==38)  # ERROR_HANDLE_EOF
     finally:
         K.FindClose(handle)
@@ -141,8 +144,8 @@ def _schreiben(f, daten):
     os.fsync(f.fileno())
 
 
-def _daten(p, f):
-    _pruefe_pfad(p,f)
+def _daten(p, f, *, anzeige=False):
+    _pruefe_pfad(p,f,anzeige=anzeige)
     vor = os.fstat(f.fileno())
     if vor.st_size > GRENZE:
         raise Fehler("Dateibudget überschritten.")
@@ -154,10 +157,10 @@ def _daten(p, f):
     return Fassung(p,st.st_dev,st.st_ino,len(b),st.st_mtime_ns,sha256(b).hexdigest()), b
 
 
-def lesen(p):
+def lesen(p, *, anzeige=False):
     p = _pfad(p)
     with _ordner(p), _datei(p) as f:
-        return _daten(p,f)
+        return _daten(p,f,anzeige=anzeige)
 
 
 def _kennung(fassung):

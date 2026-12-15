@@ -127,7 +127,7 @@ class Navigation:
     def thumbnail(self):
         size = self.thumbsize or 32
         def read(p):
-            _,data = dateizugriff.lesen(p)
+            _,data = dateizugriff.lesen(p,anzeige=True)
             im,_,_ = bildformat.lesen(data)
             im.thumbnail((138,size))
             return im
