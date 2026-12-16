@@ -46,13 +46,13 @@ class Bildansicht:
         if self.mode!='Rahmen' or box is None:
             return
         l,t,r,d = [round(v*self.size[j%2]/self.im.size[j%2])+(self.x,self.y)[j%2] for j,v in enumerate(box)]
-        for col,width in [('black',3),('#ffcc59',1)]:
+        for col,width in [('black',3),('#0078FF',1)]:
             c.create_rectangle(l,t,r,d,outline=col,width=width,tags='box')
         for i,x in enumerate((l,(l+r)//2,r)):
             for j,y in enumerate((t,(t+d)//2,d)):
                 if (i,j)!=(1,1):
                     self.handles[i,j]=(x,y)
-                    c.create_rectangle(x-5,y-5,x+5,y+5,fill='#ffdc83',outline='#14241e',tags='box')
+                    c.create_rectangle(x-5,y-5,x+5,y+5,fill='#0078FF',outline='#14241e',tags='box')
 
     def press(self,e):
         if not self.s or self.busy:
